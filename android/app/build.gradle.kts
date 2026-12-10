@@ -23,13 +23,13 @@ android {
         applicationId = "com.eleven.nuaa"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // versionCode 从 versionName 派生：major*10000 + minor*100 + patch。
-        // v2.0.0 官方包 versionCode=2001（当时手工 +N 的遗留口径），Android
-        // 只比较整数，后续任何构建都必须高过它；派生后 2.0.0→20000、
-        // 2.2.0→20200，永远不会再撞上"已安装更高版本"
+        // Flutter 会给 arm64 分包额外加 2000。非分包也用同一偏移，
+        // 让 GitHub 通用包能覆盖同架构的旧测试分包（如 v3.0.5 的 32005）。
+        val splitByAbi = project.findProperty("split-per-abi")?.toString() == "true"
+        val releaseOffset = if (splitByAbi) 0 else 2000
         val vParts = flutter.versionName.split(".")
         versionCode = vParts[0].toInt() * 10000 + vParts[1].toInt() * 100 +
-            (vParts.getOrNull(2)?.toIntOrNull() ?: 0)
+            (vParts.getOrNull(2)?.toIntOrNull() ?: 0) + releaseOffset
         versionName = flutter.versionName
     }
 

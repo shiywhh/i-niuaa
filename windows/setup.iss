@@ -1,11 +1,11 @@
 ; i泥航 Windows 安装包
 ; Build: "D:\Inno Setup 6\ISCC.exe" setup.iss
-; 输出: installer\nuaa_eams_1.1.0_setup.exe
+; 输出: build\release\i-niuaa-<版本>-windows-setup.exe
 
 #define MyAppName "i泥航"
-#define MyAppVersion "3.0.5"
+#define MyAppVersion "3.0.6"
 #define MyAppExeName "nuaa_eams.exe"
-#define ReleaseDir "D:\jiaowu\nuaa_eams\build\windows\x64\runner\Release"
+#define ReleaseDir "..\build\windows\x64\runner\Release"
 
 [Setup]
 AppId={{8A1C93F7-52B4-4E77-9E1A-D3F60C25B119}
@@ -16,7 +16,7 @@ DefaultDirName={autopf}\nuaa_eams
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=D:\jiaowu\nuaa_eams\installer
+OutputDir=..\build\release
 OutputBaseFilename=i-niuaa-{#MyAppVersion}-windows-setup
 Compression=lzma2/max
 SolidCompression=yes
