@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'card_client.dart';
 import 'cas_client.dart';
 import 'eams_client.dart';
+import 'semester_election_client.dart';
 
 class Session extends ChangeNotifier {
   Session._();
@@ -23,6 +24,7 @@ class Session extends ChangeNotifier {
   CasClient? _pending; // 验证码流程中保留的 CAS 会话（验证码绑定 session）
   EamsClient? _eams;
   CardClient? _card;
+  SemesterElectionClient? _semesterElection;
 
   bool get loggedIn => _eams != null;
 
@@ -42,6 +44,13 @@ class Session extends ChangeNotifier {
     return _card ??= CardClient(cas.dio);
   }
 
+  /// Reuse CAS's cookie jar, but keep the new portal's token in its own client.
+  SemesterElectionClient get semesterElection {
+    final cas = _cas;
+    if (_eams == null || cas == null) throw StateError('未登录');
+    return _semesterElection ??= SemesterElectionClient(cas.dio);
+  }
+
   Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
   }
@@ -58,6 +67,7 @@ class Session extends ChangeNotifier {
       _cas = cas;
       _eams = EamsClient(cas.dio);
       _card = null;
+      _semesterElection = null;
       if (remember && !silent) {
         await prefs.setString(_kUser, username);
         await _secure.write(key: _kPass, value: password);
@@ -94,6 +104,7 @@ class Session extends ChangeNotifier {
         _cas = cas;
         _eams = EamsClient(cas.dio);
         _card = null;
+        _semesterElection = null;
         notifyListeners();
         return action();
       }
@@ -113,6 +124,7 @@ class Session extends ChangeNotifier {
     _cas = cas;
     _eams = EamsClient(cas.dio);
     _card = null;
+    _semesterElection = null;
     notifyListeners();
   }
 
@@ -124,6 +136,7 @@ class Session extends ChangeNotifier {
     _eams = null;
     _pending = null;
     _card = null;
+    _semesterElection = null;
     await _secure.delete(key: _kPass);
     notifyListeners();
   }

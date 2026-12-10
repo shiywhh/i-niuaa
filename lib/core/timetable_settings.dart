@@ -14,6 +14,19 @@ const rowHeightMin = 56.0;
 const rowHeightMax = 128.0;
 const rowHeightDefault = 80.0;
 
+/// Persists the timetable filter bar's state across app launches.
+class TimetableHeaderState extends ValueNotifier<bool> {
+  TimetableHeaderState(this._prefs) : super(_prefs.get(_collapsedKey) == true);
+
+  static const _collapsedKey = 'tt_set_filters_collapsed';
+  final SharedPreferences _prefs;
+
+  Future<bool> setCollapsed(bool collapsed) {
+    value = collapsed;
+    return _prefs.setBool(_collapsedKey, collapsed);
+  }
+}
+
 class TimetableSettings {
   TimetableSettings._();
   static final instance = TimetableSettings._();

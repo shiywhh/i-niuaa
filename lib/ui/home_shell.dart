@@ -13,6 +13,7 @@ import '../core/app_updater.dart';
 import '../core/period_times.dart';
 import '../core/session.dart';
 import '../core/timetable_ics.dart';
+import '../core/timetable_settings.dart';
 import 'about_page.dart';
 import 'campus_card_page.dart';
 import 'election_page.dart';
@@ -58,10 +59,9 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   // 课表页顶部两行的收起状态：AppBar 按钮写入，课表页监听
-  final ValueNotifier<bool> _ttCollapsed = ValueNotifier(false);
+  late final _ttCollapsed = TimetableHeaderState(Session.I.prefs);
   late final _pages = [
     TimetablePage(collapsed: _ttCollapsed),
-    const ElectionsPage(),
     const GradesPage(),
     const ExamsPage(),
     const CampusCardPage(),
@@ -81,6 +81,15 @@ class _HomeShellState extends State<HomeShell> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _toggleTimetableFilters() async {
+    try {
+      if (await _ttCollapsed.setCollapsed(!_ttCollapsed.value)) return;
+    } catch (_) {
+      // Keep the visible state even if the local preference write fails.
+    }
+    _toast('未能保存课表筛选栏状态');
   }
 
   /// 组 ICS 文本；数据未就绪时提示并返回 null
@@ -214,7 +223,7 @@ class _HomeShellState extends State<HomeShell> {
               builder: (ctx, collapsed, child) => IconButton(
                 tooltip: collapsed ? '展开筛选栏' : '收起筛选栏',
                 icon: Icon(collapsed ? Icons.expand_more : Icons.expand_less),
-                onPressed: () => _ttCollapsed.value = !collapsed,
+                onPressed: _toggleTimetableFilters,
               ),
             ),
           IconButton(
@@ -224,7 +233,14 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: _tab, children: _pages),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _pages.first,
+          ElectionsPage(active: _tab == 1),
+          ..._pages.skip(1),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
