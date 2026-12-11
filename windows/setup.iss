@@ -3,7 +3,7 @@
 ; 输出: build\release\i-niuaa-<版本>-windows-setup.exe
 
 #define MyAppName "i泥航"
-#define MyAppVersion "3.0.6"
+#define MyAppVersion "3.0.7"
 #define MyAppExeName "nuaa_eams.exe"
 #define ReleaseDir "..\build\windows\x64\runner\Release"
 
