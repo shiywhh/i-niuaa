@@ -471,6 +471,7 @@ class _BatchPageState extends State<_BatchPage> {
   Widget build(BuildContext context) {
     final catalog = _catalog;
     final data = _enrollment;
+    final selectedLessons = data?.lessons ?? const <ElectionLesson>[];
     final title = AppBar(
       title: const Text('课程选择'),
       actions: [
@@ -623,6 +624,13 @@ class _BatchPageState extends State<_BatchPage> {
                         : _AnimatedPlanSliver(
                             rows: rows,
                             revision: _animationRevision,
+                            selectedCourseIds: {
+                              for (final lesson in selectedLessons)
+                                if (lesson.courseId > 0) lesson.courseId,
+                            },
+                            selectedLessonIds: {
+                              for (final lesson in selectedLessons) lesson.id,
+                            },
                             onToggle: _query.isNotEmpty ? null : _toggleGroup,
                             onCourse: enabled ? _openCourse : null,
                           ),

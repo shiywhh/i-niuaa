@@ -386,12 +386,16 @@ class _AnimatedPlanSliver extends StatefulWidget {
   const _AnimatedPlanSliver({
     required this.rows,
     required this.revision,
+    required this.selectedCourseIds,
+    required this.selectedLessonIds,
     this.onToggle,
     this.onCourse,
   });
 
   final List<_PlanRow> rows;
   final int revision;
+  final Set<int> selectedCourseIds;
+  final Set<int> selectedLessonIds;
   final ValueChanged<_PlanRow>? onToggle;
   final ValueChanged<ElectionCourse>? onCourse;
 
@@ -465,15 +469,21 @@ class _AnimatedPlanSliverState extends State<_AnimatedPlanSliver> {
     final curved = animation.drive(CurveTween(curve: Curves.easeInOutCubic));
     final toggle = widget.onToggle;
     final open = widget.onCourse;
+    final course = row.course;
     final Widget entry = row.group != null
         ? _GroupTile(
             row: row,
             onToggle: removed || toggle == null ? null : () => toggle(row),
           )
         : _CourseTile(
-            course: row.course!,
+            course: course!,
             level: row.level,
-            onTap: removed || open == null ? null : () => open(row.course!),
+            selected: course.lessons.any(
+              (lesson) =>
+                  widget.selectedCourseIds.contains(lesson.courseId) ||
+                  widget.selectedLessonIds.contains(lesson.id),
+            ),
+            onTap: removed || open == null ? null : () => open(course),
           );
     return SizeTransition(
       key: ValueKey(removed ? 'removed:${row.id}' : row.id),
@@ -567,10 +577,16 @@ class _GroupTile extends StatelessWidget {
 }
 
 class _CourseTile extends StatelessWidget {
-  const _CourseTile({required this.course, required this.level, this.onTap});
+  const _CourseTile({
+    required this.course,
+    required this.level,
+    required this.selected,
+    this.onTap,
+  });
 
   final ElectionCourse course;
   final int level;
+  final bool selected;
   final VoidCallback? onTap;
 
   @override
@@ -599,11 +615,20 @@ class _CourseTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _CourseName.parse(course.name).primary,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 3,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _CourseName.parse(course.name).primary,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (selected)
+                            const _ElectionTag('已选', emphasized: true),
+                        ],
                       ),
                       if (code.isNotEmpty) ...[
                         const SizedBox(height: 3),
@@ -647,8 +672,7 @@ class _CourseTile extends StatelessWidget {
 
 String? _capacity(ElectionLesson lesson) =>
     switch ((lesson.count, lesson.capacity)) {
-      (final int count, final int capacity) => '已选 $count / $capacity 人',
-      (null, final int capacity) => '人数上限 $capacity 人',
+      (final count, final int capacity) => '已选 ${count ?? '—'} / $capacity 人',
       (final int count, null) => '已选 $count 人',
       _ => null,
     };

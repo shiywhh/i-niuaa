@@ -39,6 +39,7 @@ class _FakeGateway implements SemesterElectionGateway {
   int batchReads = 0;
   ElectionFailure? changeError;
   final changes = <(ElectionAction, int, int?)>[];
+  final _enrolled = <ElectionLesson>[_old];
   var reads = 0;
 
   DateTime get now => DateTime.utc(2026, 12, 10, 8);
@@ -107,7 +108,7 @@ class _FakeGateway implements SemesterElectionGateway {
   }
 
   ElectionEnrollment get _enrollment => ElectionEnrollment(
-    const [_old],
+    List.of(_enrolled),
     usesWish ? const ElectionWallet(400, 5) : null,
     limits: const ['外语课 0 / 1 门'],
   );
@@ -135,6 +136,10 @@ class _FakeGateway implements SemesterElectionGateway {
   }) async {
     changes.add((action, lesson.id, wish));
     if (changeError case final error?) throw error;
+    if (action == ElectionAction.select) _enrolled.add(lesson);
+    if (action == ElectionAction.drop) {
+      _enrolled.removeWhere((saved) => saved.id == lesson.id);
+    }
   }
 }
 
@@ -169,7 +174,7 @@ void main() {
     await _chooseLesson(tester);
     expect(find.text('1~16周 星期一 1~2节'), findsOneWidget);
     expect(find.text('将军路 D1308'), findsOneWidget);
-    expect(find.text('人数上限 32 人'), findsOneWidget);
+    expect(find.text('已选 — / 32 人'), findsOneWidget);
     expect(find.text('1000001、1000002、1000003'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey('lesson-sheet-scroll'))).height,
@@ -210,6 +215,39 @@ void main() {
     expect(api.changes, [(ElectionAction.select, 102, 12)]);
     expect(api.reads, 1);
     expect(find.text('选课完成，待筛选'), findsOneWidget);
+    expect(find.text('已选'), findsOneWidget);
+  });
+
+  testWidgets('同课程不同教学班也显示已选，确认退课后移除标识', (tester) async {
+    const otherSection = ElectionLesson(
+      id: 103,
+      courseId: 12,
+      courseName: '大学物理',
+      code: 'P02',
+      capacity: 89,
+      count: 56,
+    );
+    final api = _FakeGateway();
+    api._enrolled
+      ..clear()
+      ..add(otherSection);
+    await _open(tester, api);
+    final badge = find.text('已选');
+    expect(badge, findsOneWidget);
+    expect(
+      tester.getTopLeft(badge).dx,
+      greaterThan(tester.getTopRight(find.text('大学物理')).dx),
+    );
+    await _selected(tester);
+    expect(find.text('已选 56 / 89 人'), findsOneWidget);
+    await tester.tap(find.text('退课'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+    expect(api.changes, [(ElectionAction.drop, 103, null)]);
+    await tester.tap(find.text('可选课程'));
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
   });
 
   testWidgets('退课取消不提交，修改意愿值需单独确认', (tester) async {

@@ -150,7 +150,7 @@ class ElectionLesson {
     this.hasCourseSyllabus = false,
   });
 
-  factory ElectionLesson.fromJson(ElectionJson raw) {
+  factory ElectionLesson.fromJson(ElectionJson raw, {int? liveCount}) {
     final nested = electionMap(raw['lesson']);
     final data = {...nested, ...raw};
     final course = electionMap(data['course']);
@@ -200,7 +200,8 @@ class ElectionLesson {
               schedule['textZh'] ?? schedule['text'] ?? data['dateTimePlace'],
             ),
       capacity: electionInt(data['limitCount']),
-      count: electionInt(data['stdCount'] ?? data['selectedCount']),
+      count:
+          liveCount ?? electionInt(data['stdCount'] ?? data['selectedCount']),
       wish: electionInt(data['virtualCost']),
       pending: data['pinned'] == true,
       coursePackId: electionInt(data['coursePackAssoc']),

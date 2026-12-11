@@ -330,10 +330,19 @@ class SemesterElectionClient implements SemesterElectionGateway {
         );
       }
     }
+    final selected = electionList(values.first).map((entry) {
+      final row = electionMap(entry);
+      return (row, ElectionLesson.fromJson(row));
+    }).toList();
+    final counts = await _studentCounts(selected.map((entry) => entry.$2.id));
     return ElectionEnrollment(
-      electionList(
-        values.first,
-      ).map((e) => ElectionLesson.fromJson(electionMap(e))).toList(),
+      [
+        for (final (row, lesson) in selected)
+          if (counts[lesson.id] case final count?)
+            ElectionLesson.fromJson(row, liveCount: count)
+          else
+            lesson,
+      ],
       values.length < 3 ? null : ElectionWallet.fromJson(values[2]),
       limits: limits,
     );
@@ -351,35 +360,35 @@ class SemesterElectionClient implements SemesterElectionGateway {
       semesterId,
       lessons.map((lesson) => lesson.id).toList(),
     );
-    final counts = <String, dynamic>{};
-    final ids = details.keys.toList();
     // The official detail table loads counts even in a preview round.
-    try {
-      for (var offset = 0; offset < ids.length; offset += 100) {
-        counts.addAll(
-          electionMap(
-            await _api(
-              '/std-count',
-              body: {'lessonIds': ids.skip(offset).take(100).toList()},
-            ),
-          ),
-        );
-      }
-    } on ElectionFailure {
-      // Counts may not be available for some turns. Do not substitute zero.
-    }
+    final counts = await _studentCounts(details.keys);
     return [
       for (final lesson in lessons)
         if (details[lesson.id] case final row?)
-          ElectionLesson.fromJson({
-            ...row,
-            'stdCount':
-                electionInt(
-                  counts[lesson.id.toString()]?.toString().split('-').first,
-                ) ??
-                row['stdCount'],
-          }),
+          ElectionLesson.fromJson(row, liveCount: counts[lesson.id]),
     ];
+  }
+
+  Future<Map<int, int>> _studentCounts(Iterable<int> lessonIds) async {
+    final ids = lessonIds.toSet().toList();
+    final counts = <int, int>{};
+    for (var offset = 0; offset < ids.length; offset += 100) {
+      final chunk = ids.skip(offset).take(100).toList();
+      try {
+        final response = electionMap(
+          await _api('/std-count', body: {'lessonIds': chunk}),
+        );
+        for (final id in chunk) {
+          if (electionInt(response['$id']?.toString().split('-').first)
+              case final int count when count >= 0) {
+            counts[id] = count;
+          }
+        }
+      } on ElectionFailure {
+        // Counts are optional; keep enrollment and any other available counts.
+      }
+    }
+    return counts;
   }
 
   Future<Map<int, ElectionJson>> _selectableRows(

@@ -261,6 +261,33 @@ void main() {
     });
   });
 
+  test('已选课程查询实时人数，保留真实的零和缺失值', () async {
+    final f = _Fixture(
+      (r) => switch (r.uri.path) {
+        '$_api/selected-lessons/41/12' => [
+          {
+            'id': 70,
+            'virtualCost': 5,
+            'lesson': {'id': 5, 'courseId': 11, 'limitCount': 89},
+          },
+          {'lessonId': 6, 'limitCount': 30},
+          {'lessonId': 7, 'limitCount': 32},
+          {'lessonId': 8, 'limitCount': 22, 'selectedCount': 4},
+        ],
+        '$_api/status/41/12' => {},
+        '$_api/std-count' => {'5': '56-0-0', '6': '0-0-0', '7': 'null-0-0'},
+        _ => throw StateError('Unexpected request: ${r.uri.path}'),
+      },
+    );
+    final enrollment = await f.client.enrollment(_turn());
+    expect(f.posts.single.data, {
+      'lessonIds': [5, 6, 7, 8],
+    });
+    expect(enrollment.lessons.map((lesson) => lesson.count), [56, 0, null, 4]);
+    expect(enrollment.lessons.first.capacity, 89);
+    expect(enrollment.lessons.first.wish, 5);
+  });
+
   test('普通教学班名不标成行政班，课程性质不作为班名兜底', () {
     final named = ElectionLesson.fromJson({
       'id': 5,
