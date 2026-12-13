@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_updater.dart';
+import 'appearance.dart';
 
 /// 系统浏览器打开链接，失败给轻提示
 Future<void> openExternal(BuildContext context, String url) async {
@@ -397,8 +398,14 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
+    final glass = Appearance.of(context).value.glass;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        20,
+        16,
+        24 + (glass ? MediaQuery.paddingOf(context).bottom : 0),
+      ),
       children: [
         // 头部：校徽 + 应用名 + 版本
         Center(
@@ -428,6 +435,7 @@ class _AboutPageState extends State<AboutPage> {
         ),
         const SizedBox(height: 16),
         _card([
+          const AppearanceTile(),
           ListTile(
             leading: const Icon(Icons.system_update_outlined),
             title: const Text('检查更新'),

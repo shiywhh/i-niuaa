@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../core/models.dart';
 import '../core/session.dart';
+import 'appearance.dart';
+import 'glass_controls.dart';
 
 class GradesPage extends StatefulWidget {
   const GradesPage({super.key});
@@ -68,11 +70,17 @@ class _GradesPageState extends State<GradesPage> {
     }
     final sems = bySem.keys.toList()..sort((a, b) => b.compareTo(a));
 
+    final glass = Appearance.of(context).value.glass;
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        12,
+        12,
+        12 + (glass ? MediaQuery.paddingOf(context).bottom : 0),
+      ),
       children: [
         // 校方口径总览
-        Card(
+        _overview(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
@@ -232,6 +240,14 @@ class _GradesPageState extends State<GradesPage> {
       Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
     ],
   );
+
+  Widget _overview({required Widget child}) {
+    if (!Appearance.of(context).value.glass) return Card(child: child);
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: GlassPanel(child: child),
+    );
+  }
 
   Widget _tile(GradeEntry e) => ListTile(
     dense: true,

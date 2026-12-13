@@ -27,6 +27,8 @@ dependencies:
   file_picker: ^11.0.3
   open_filex: ^4.7.0
   flutter_markdown_plus: ^1.0.12
+  liquid_glass_widgets: 1.28.0
+  cupertino_icons: ^1.0.8
 
 dev_dependencies:
   flutter_test:

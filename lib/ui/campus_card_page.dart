@@ -16,6 +16,7 @@ import '../core/card_client.dart' show CardAuthExpired, CardAuthFailed, CardUser
 import '../core/eams_client.dart' show SessionExpired;
 import '../core/models.dart';
 import '../core/session.dart';
+import 'appearance.dart';
 
 class CampusCardPage extends StatefulWidget {
   const CampusCardPage({super.key});
@@ -288,6 +289,10 @@ class _CampusCardPageState extends State<CampusCardPage> {
     final code = batch?.codeAt(_now);
     final idx = batch?.indexAt(_now) ?? -1;
     final left = batch?.secondsLeftAt(_now) ?? 0;
+    final glass = Appearance.of(context).value.glass;
+    const cardGradient = LinearGradient(
+      colors: [Color(0xFF103F87), Color(0xFF106994)],
+    );
     final acct = _acct;
     final user = _user;
 
@@ -300,7 +305,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
+                color: glass ? null : theme.colorScheme.primary,
+                gradient: glass ? cardGradient : null,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
               ),
@@ -450,7 +456,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
             Container(
               height: 10,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
+                color: glass ? null : theme.colorScheme.primary,
+                gradient: glass ? cardGradient : null,
                 borderRadius:
                     const BorderRadius.vertical(bottom: Radius.circular(16)),
               ),
@@ -578,12 +585,17 @@ class _CampusCardPageState extends State<CampusCardPage> {
 
   Widget _roundJump(IconData icon, String label, String targetUrl) {
     final theme = Theme.of(context);
+    final glass = Appearance.of(context).value.glass;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         // Material+CircleBorder 让水波纹严格裁剪在圆形内
         Material(
-          color: theme.colorScheme.primary.withValues(alpha: 0.12),
+          color: glass
+              ? Colors.white70
+              : theme.colorScheme.primary.withValues(alpha: 0.12),
+          elevation: glass ? 3 : 0,
+          shadowColor: glass ? Colors.blueGrey.withValues(alpha: .3) : null,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

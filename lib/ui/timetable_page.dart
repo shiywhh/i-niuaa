@@ -24,6 +24,8 @@ import '../core/period_times.dart';
 import '../core/session.dart';
 import '../core/timetable_ics.dart' show TimetableSnapshot, unitToPeriod;
 import '../core/timetable_settings.dart';
+import 'appearance.dart';
+import 'glass_controls.dart';
 
 /// 选中的教学周里一门课的状态
 enum _SpanState { active, futureInactive, pastEnded }
@@ -745,28 +747,33 @@ class _TimetablePageState extends State<TimetablePage> {
                             icon: const Icon(Icons.chevron_left),
                           ),
                           Expanded(
-                            child: DropdownButtonFormField<int>(
-                              key: const ValueKey('week'),
-                              initialValue: _week,
-                              decoration: const InputDecoration(
-                                labelText: '教学周',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              isExpanded: true,
-                              items: [
-                                const DropdownMenuItem(
-                                  value: 0,
-                                  child: Text('全部'),
-                                ),
-                                for (var w = 1; w <= 20; w++)
-                                  DropdownMenuItem(
-                                    value: w,
-                                    child: Text('第$w周'),
+                            child: Appearance.of(context).value.glass
+                                ? GlassWeekSelector(
+                                    week: _week,
+                                    onChanged: _setWeek,
+                                  )
+                                : DropdownButtonFormField<int>(
+                                    key: const ValueKey('week'),
+                                    initialValue: _week,
+                                    decoration: const InputDecoration(
+                                      labelText: '教学周',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
+                                    isExpanded: true,
+                                    items: [
+                                      const DropdownMenuItem(
+                                        value: 0,
+                                        child: Text('全部'),
+                                      ),
+                                      for (var w = 1; w <= 20; w++)
+                                        DropdownMenuItem(
+                                          value: w,
+                                          child: Text('第$w周'),
+                                        ),
+                                    ],
+                                    onChanged: (v) => _setWeek(v ?? 0),
                                   ),
-                              ],
-                              onChanged: (v) => _setWeek(v ?? 0),
-                            ),
                           ),
                           IconButton(
                             onPressed: _week < 20
@@ -1200,6 +1207,7 @@ class _TimetablePageState extends State<TimetablePage> {
   Widget _spanCard(CourseSpan c, {Key? key}) {
     final st = _stateOf(c);
     final hue = _colorOf(c.name);
+    final glass = Appearance.of(context).value.glass;
     final settings = TimetableSettings.instance;
     final Color bg;
     final double bgAlpha;
@@ -1229,8 +1237,21 @@ class _TimetablePageState extends State<TimetablePage> {
         margin: const EdgeInsets.all(2),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: bg.withValues(alpha: bgAlpha),
-          borderRadius: BorderRadius.circular(6),
+          color: glass ? null : bg.withValues(alpha: bgAlpha),
+          gradient: glass
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(
+                      bg.withValues(alpha: bgAlpha),
+                      Colors.white70,
+                    ),
+                    bg.withValues(alpha: bgAlpha),
+                  ],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(glass ? 10 : 6),
           border: Border.all(color: bg.withValues(alpha: borderAlpha)),
         ),
         child: Stack(

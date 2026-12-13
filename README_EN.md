@@ -38,6 +38,14 @@ login via the `authserver.nuaa.edu.cn` CAS single sign-on.
   - Electricity / network fee recharge: jumps into the i-NUAA app (the
     corresponding wisedu endpoints are only open to its official channel)
 
+## Appearance
+
+Classic is the default. In **About → Appearance** (关于 → 外观模式), choose light
+glass or full liquid glass. The choice is saved locally. Full glass falls back
+to light glass on renderers without real-time refraction. In either glass mode,
+drag the week slider or tap the week label to choose a week. Payment codes keep
+their white background.
+
 ## Build & Run
 
 ```bash
