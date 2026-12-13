@@ -16,6 +16,7 @@ import '../core/card_client.dart' show CardAuthExpired, CardAuthFailed, CardUser
 import '../core/eams_client.dart' show SessionExpired;
 import '../core/models.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 
 class CampusCardPage extends StatefulWidget {
   const CampusCardPage({super.key});
@@ -259,7 +260,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
     final theme = Theme.of(context);
     // 全军覆没才上整页错误；单侧失败在对应区块内提示
     if (_codeErr != null && _acctErr != null && _batch == null && _acct == null) {
-      return Center(
+      return PageCenter(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -292,11 +293,10 @@ class _CampusCardPageState extends State<CampusCardPage> {
     final user = _user;
 
     return RefreshIndicator(
+        edgeOffset: MediaQuery.paddingOf(context).top,
         onRefresh: _load,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom,
-          ),
+          padding: pagePadding(context, const EdgeInsets.fromLTRB(16, 16, 16, 24)),
           children: [
             // ── 卡片头部：持卡人 ──
             Container(

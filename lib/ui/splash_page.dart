@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/session.dart';
 import 'login_page.dart';
+import 'edge_to_edge.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -48,7 +49,7 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
+      body: PageCenter(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -1039,6 +1039,9 @@ class _LessonSheet extends StatelessWidget {
                 },
               ),
             ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ),
         ],
       ),
     );

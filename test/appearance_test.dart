@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:nuaa_eams/ui/appearance.dart';
+import 'package:nuaa_eams/ui/course_settings_page.dart';
+import 'package:nuaa_eams/ui/edge_to_edge.dart';
+import 'package:nuaa_eams/ui/period_times_page.dart';
 import 'package:nuaa_eams/ui/glass_controls.dart';
 import 'package:nuaa_eams/core/session.dart';
 import 'package:nuaa_eams/ui/home_shell.dart';
@@ -34,7 +37,10 @@ void main() {
 
   Widget host(Widget page) => Appearance(
     controller: controller,
-    child: MaterialApp(home: page),
+    child: MaterialApp(
+      theme: ThemeData(appBarTheme: pageBarTheme(ThemeData().colorScheme)),
+      home: page,
+    ),
   );
 
   testWidgets('从外观设置依次切换、读取保存的模式并恢复经典导航', (tester) async {
@@ -111,8 +117,37 @@ void main() {
     }
   });
 
-  testWidgets('玻璃导航下六页均铺到底部，课表末节能滚出导航区域', (tester) async {
-    tester.view.padding = const FakeViewPadding(bottom: 24);
+  testWidgets('设置和节次列表铺满视口，首尾内容避开系统栏和标题栏', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 36, bottom: 32);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    for (final (page, first, last) in [
+      (const CourseSettingsPage(), '节次时间', '行高（像素）'),
+      (const PeriodTimesPage(), '第1节', '第11节'),
+    ]) {
+      await tester.pumpWidget(host(page));
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView);
+      final bar = find.byType(AppBar);
+      expect(tester.getRect(list), tester.getRect(find.byType(Scaffold)));
+      expect(
+        tester.getTopLeft(find.text(first)).dy,
+        greaterThan(tester.getBottomLeft(bar).dy),
+      );
+      await tester.drag(list, const Offset(0, -1800));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(find.text(last)).dy,
+        lessThan(tester.getBottomLeft(list).dy - 32),
+      );
+    }
+  });
+
+  testWidgets('三种导航下六页均铺满上下栏，课表末节能滚出导航区域', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.padding = const FakeViewPadding(top: 32, bottom: 24);
     addTearDown(tester.view.resetPadding);
     PackageInfo.setMockInitialValues(
       appName: 'i泥航',
@@ -140,22 +175,25 @@ void main() {
     final stack = find.byType(IndexedStack).first;
     final nav = find.byType(HomeNavigation);
     final screenBottom = tester.getBottomLeft(find.byType(Scaffold).first).dy;
-    expect(tester.getBottomLeft(stack).dy, tester.getTopLeft(nav).dy);
-    await controller.select(AppearanceMode.lightGlass);
-    await tester.pumpAndSettle();
     const labels = ['课表', '选课', '成绩', '考试', '校园卡', '关于'];
-    for (final i in [1, 2, 3, 4, 5, 0]) {
-      final label = labels[i];
-      final tab = find.descendant(of: nav, matching: find.text(label)).first;
-      await tester.tapAt(tester.getCenter(tab));
+    for (final mode in AppearanceMode.values) {
+      await controller.select(mode);
       await tester.pumpAndSettle();
-      expect(tester.widget<IndexedStack>(stack).index, i);
-      expect(tester.getBottomLeft(stack).dy, screenBottom, reason: label);
-      expect(
-        MediaQuery.paddingOf(tester.element(stack)).bottom,
-        tester.getSize(nav).height,
-        reason: label,
-      );
+      for (final i in [1, 2, 3, 4, 5, 0]) {
+        final label = labels[i];
+        final tab = find.descendant(of: nav, matching: find.text(label)).first;
+        await tester.tapAt(tester.getCenter(tab));
+        await tester.pumpAndSettle();
+        expect(tester.widget<IndexedStack>(stack).index, i);
+        expect(tester.getTopLeft(stack).dy, 0, reason: label);
+        expect(tester.getBottomLeft(stack).dy, screenBottom, reason: label);
+        final padding = MediaQuery.paddingOf(tester.element(stack));
+        expect(padding.top, tester.getSize(find.byType(AppBar)).height);
+        expect(padding.bottom, tester.getSize(nav).height, reason: label);
+        if (i == 1) {
+          expect(tester.getTopLeft(find.byType(TabBar).first).dy, padding.top);
+        }
+      }
     }
 
     final grid = find.byWidgetPredicate(
@@ -178,8 +216,11 @@ void main() {
 
     await controller.select(AppearanceMode.classic);
     await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(stack).dy, tester.getTopLeft(nav).dy);
-    expect(MediaQuery.paddingOf(tester.element(stack)).bottom, 0);
+    expect(tester.getBottomLeft(grid).dy, screenBottom);
+    expect(
+      tester.getBottomLeft(last).dy,
+      lessThanOrEqualTo(tester.getTopLeft(nav).dy),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

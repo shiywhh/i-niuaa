@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/timetable_settings.dart';
+import 'edge_to_edge.dart';
 import 'period_times_page.dart';
 
 class CourseSettingsPage extends StatefulWidget {
@@ -53,10 +54,10 @@ class _CourseSettingsPageState extends State<CourseSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = TimetableSettings.instance;
-    return Scaffold(
+    return EdgeToEdgeScaffold(
       appBar: AppBar(title: const Text('课表设置')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      bodyBuilder: (context) => ListView(
+        padding: pagePadding(context, const EdgeInsets.fromLTRB(12, 12, 12, 24)),
         children: [
           _card([
             ListTile(

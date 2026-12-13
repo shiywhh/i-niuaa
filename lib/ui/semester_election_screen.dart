@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/eams_client.dart' show SessionExpired;
 import '../core/semester_election.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 
 part 'semester_election_widgets.dart';
 
@@ -395,15 +396,12 @@ class _BatchPageState extends State<_BatchPage> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: SafeArea(
-          top: false,
-          child: _LessonSheet(
-            course: course,
-            details: details,
-            materialUri: catalog.materialUri,
-            selectedIds: selectedIds,
-            selecting: _allows(ElectionAction.select) && !_needsReconcile,
-          ),
+        child: _LessonSheet(
+          course: course,
+          details: details,
+          materialUri: catalog.materialUri,
+          selectedIds: selectedIds,
+          selecting: _allows(ElectionAction.select) && !_needsReconcile,
         ),
       ),
     );
@@ -563,17 +561,19 @@ class _BatchPageState extends State<_BatchPage> {
     final selecting = _allows(ElectionAction.select);
     final dropping = _allows(ElectionAction.drop);
 
-    return Scaffold(
+    return EdgeToEdgeScaffold(
       appBar: title,
-      body: SafeArea(
-        top: false,
-        child: Center(
+      bodyBuilder: (context) {
+        final insets = MediaQuery.paddingOf(context);
+        return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
             child: CustomScrollView(
               key: const ValueKey('election-full-page-scroll'),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
+                // 透明占位也参与吸顶，筛选栏始终停在实际标题栏下方。
+                PinnedHeaderSliver(child: SizedBox(height: insets.top)),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                   sliver: SliverToBoxAdapter(
@@ -697,11 +697,12 @@ class _BatchPageState extends State<_BatchPage> {
                           ),
                   ),
                 ],
+                SliverToBoxAdapter(child: SizedBox(height: insets.bottom)),
               ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -2,17 +2,23 @@
 // Build: flutter pub get
 // Run:   flutter run   (Windows 桌面 / Android / iOS)
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'core/session.dart';
 import 'ui/appearance.dart';
+import 'ui/edge_to_edge.dart';
 import 'ui/home_shell.dart';
 import 'ui/splash_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
   await Session.I.init();
   runApp(
     LiquidGlassWidgets.wrap(
@@ -36,6 +42,10 @@ class NuaaEamsApp extends StatelessWidget {
     return MaterialApp(
       title: 'i泥航',
       debugShowCheckedModeBanner: false,
+      builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarStyle,
+        child: child!,
+      ),
       // 只声明中文：时间选择器、对话框等 Material 文案固定中文，
       // 不随系统语言回退成英文
       localizationsDelegates: const [
@@ -48,14 +58,7 @@ class NuaaEamsApp extends StatelessWidget {
         colorScheme: _scheme,
         useMaterial3: true,
         fontFamily: 'HarmonyOS Sans SC',
-        // 标题栏颜色钉死：显式背景色 + 无 tint + 滚动不升高程，
-        // 三个都关掉后滚动时不再有任何变色/状态切换
-        appBarTheme: AppBarTheme(
-          backgroundColor: _scheme.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-        ),
+        appBarTheme: pageBarTheme(_scheme),
       ),
       home: const SplashPage(),
       routes: {'/home': (_) => const HomeShell()},

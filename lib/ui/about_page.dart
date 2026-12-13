@@ -21,6 +21,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_updater.dart';
 import 'appearance.dart';
+import 'edge_to_edge.dart';
 
 /// 系统浏览器打开链接，失败给轻提示
 Future<void> openExternal(BuildContext context, String url) async {
@@ -399,12 +400,7 @@ class _AboutPageState extends State<AboutPage> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        20,
-        16,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: pagePadding(context, const EdgeInsets.fromLTRB(16, 20, 16, 24)),
       children: [
         // 头部：校徽 + 应用名 + 版本
         Center(

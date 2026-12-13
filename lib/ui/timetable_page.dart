@@ -24,6 +24,7 @@ import '../core/period_times.dart';
 import '../core/session.dart';
 import '../core/timetable_ics.dart' show TimetableSnapshot, unitToPeriod;
 import '../core/timetable_settings.dart';
+import 'edge_to_edge.dart';
 
 /// 选中的教学周里一门课的状态
 enum _SpanState { active, futureInactive, pastEnded }
@@ -522,6 +523,7 @@ class _TimetablePageState extends State<TimetablePage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (ctx) => SizedBox(
         height: MediaQuery.of(ctx).size.height * 0.7,
@@ -547,7 +549,9 @@ class _TimetablePageState extends State<TimetablePage> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.all(8),
+                      padding: EdgeInsets.fromLTRB(
+                        8, 8, 8, 8 + MediaQuery.paddingOf(ctx).bottom,
+                      ),
                       itemCount: _courseList.length,
                       itemBuilder: (_, i) {
                         final c = _courseList[i];
@@ -609,7 +613,7 @@ class _TimetablePageState extends State<TimetablePage> {
     _scheduleHorizontalClamp();
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null && _spans.isEmpty) {
-      return Center(
+      return PageCenter(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1351,51 +1355,52 @@ class _TimetablePageState extends State<TimetablePage> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                c.name,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
+      useSafeArea: true,
+      builder: (ctx) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20, 8, 20, 20 + MediaQuery.paddingOf(ctx).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              c.name,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: 8),
-              if (c.teacher.isNotEmpty) row('老师', c.teacher),
-              if (c.room.isNotEmpty) row('教室', c.room),
-              row('星期', '周${'一二三四五六日'[c.weekday - 1]}'),
-              if (p1 != null)
-                row('节次', p2 == null || p2 == p1 ? '第$p1节' : '第$p1 - $p2节'),
-              if (t1 != null && t2 != null)
-                row(
-                  '时间',
-                  '${formatMinutes(t1.startMinutes)} - '
-                      '${formatMinutes(t2.endMinutes)}',
-                ),
-              if (c.weeks.isNotEmpty)
-                row('周次', c.weekSet.isEmpty ? c.weeks : '第 ${c.weeks} 周'),
-              if (_week >= 1)
-                row('本周', switch (st) {
-                  _SpanState.active => '在上',
-                  _SpanState.futureInactive => '未开始',
-                  _SpanState.pastEnded => '已结课',
-                }),
-              if (_week >= 1 && _anchor != null)
-                row(
-                  '日期',
-                  _fmtDate(
-                    _anchor!.add(
-                      Duration(days: (_week - 1) * 7 + c.weekday - 1),
-                    ),
+            ),
+            const SizedBox(height: 8),
+            if (c.teacher.isNotEmpty) row('老师', c.teacher),
+            if (c.room.isNotEmpty) row('教室', c.room),
+            row('星期', '周${'一二三四五六日'[c.weekday - 1]}'),
+            if (p1 != null)
+              row('节次', p2 == null || p2 == p1 ? '第$p1节' : '第$p1 - $p2节'),
+            if (t1 != null && t2 != null)
+              row(
+                '时间',
+                '${formatMinutes(t1.startMinutes)} - '
+                    '${formatMinutes(t2.endMinutes)}',
+              ),
+            if (c.weeks.isNotEmpty)
+              row('周次', c.weekSet.isEmpty ? c.weeks : '第 ${c.weeks} 周'),
+            if (_week >= 1)
+              row('本周', switch (st) {
+                _SpanState.active => '在上',
+                _SpanState.futureInactive => '未开始',
+                _SpanState.pastEnded => '已结课',
+              }),
+            if (_week >= 1 && _anchor != null)
+              row(
+                '日期',
+                _fmtDate(
+                  _anchor!.add(
+                    Duration(days: (_week - 1) * 7 + c.weekday - 1),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/period_times.dart';
+import 'edge_to_edge.dart';
 
 class PeriodTimesPage extends StatefulWidget {
   const PeriodTimesPage({super.key});
@@ -101,12 +102,12 @@ class _PeriodTimesPageState extends State<PeriodTimesPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
+      return EdgeToEdgeScaffold(
         appBar: AppBar(title: const Text('节次时间')),
-        body: const Center(child: CircularProgressIndicator()),
+        bodyBuilder: (_) => const Center(child: CircularProgressIndicator()),
       );
     }
-    return Scaffold(
+    return EdgeToEdgeScaffold(
       appBar: AppBar(
         title: const Text('节次时间'),
         actions: [
@@ -117,8 +118,8 @@ class _PeriodTimesPageState extends State<PeriodTimesPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      bodyBuilder: (context) => ListView(
+        padding: pagePadding(context, const EdgeInsets.fromLTRB(12, 12, 12, 24)),
         children: [
           // 校区作息预设切换（手动改时刻不切档，仅覆盖时间值）
           SegmentedButton<String>(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/models.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 
 class GradesPage extends StatefulWidget {
   const GradesPage({super.key});
@@ -69,12 +70,7 @@ class _GradesPageState extends State<GradesPage> {
     final sems = bySem.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        12,
-        12,
-        12 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: pagePadding(context, const EdgeInsets.fromLTRB(12, 12, 12, 12)),
       children: [
         // 校方口径总览
         Card(
@@ -259,7 +255,7 @@ class _CenterError extends StatelessWidget {
   const _CenterError(this.msg, this.retry);
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => PageCenter(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

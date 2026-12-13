@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/current_semester.dart';
 import '../core/models.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 import 'phyexp_page.dart';
 import 'semester_election_screen.dart';
 
@@ -395,7 +396,7 @@ class _ElectBinScreenState extends State<ElectBinScreen> {
   }
 }
 
-Widget _retry(String msg, Future<void> Function() load) => Center(
+Widget _retry(String msg, Future<void> Function() load) => PageCenter(
   child: Column(
     mainAxisSize: MainAxisSize.min,
     children: [

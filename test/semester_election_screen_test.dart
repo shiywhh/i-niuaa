@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nuaa_eams/core/semester_election.dart';
+import 'package:nuaa_eams/ui/edge_to_edge.dart';
 import 'package:nuaa_eams/ui/election_page.dart';
 import 'package:nuaa_eams/ui/semester_election_screen.dart';
 
@@ -493,6 +494,45 @@ void main() {
     expect(course, findsOneWidget);
   });
 
+  testWidgets('课程选择视口延伸到两端，吸顶、末项和教学班操作避开系统栏', (tester) async {
+    tester.view.physicalSize = const Size(390, 820);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 34);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    await _open(tester, _FakeGateway(many: true));
+    final scroll = find.byKey(const ValueKey('election-full-page-scroll'));
+    final bar = find.byType(AppBar);
+    expect(tester.getRect(scroll), const Rect.fromLTWH(0, 0, 390, 820));
+    expect(tester.getBottomLeft(bar).dy, 40 + kToolbarHeight);
+    final title = find.byKey(const ValueKey('election-batch-full-title'));
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThan(tester.getBottomLeft(bar).dy),
+    );
+    await tester.drag(scroll, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    final toolbar = find.byKey(const ValueKey('election-pinned-toolbar'));
+    expect(tester.getTopLeft(toolbar).dy, tester.getBottomLeft(bar).dy);
+    final last = find.text('线性代数 12');
+    final position = Scrollable.of(
+      tester.element(last),
+      axis: Axis.vertical,
+    ).position;
+    // 懒加载列表的最大范围会在末项完成布局后更新。
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(position.extentAfter, 0);
+    final tile = find.ancestor(of: last, matching: find.byType(InkWell)).first;
+    expect(tester.getBottomLeft(tile).dy, lessThan(820 - 34));
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const ValueKey('lesson-sheet-scroll'));
+    expect(tester.getBottomLeft(sheet).dy, 820);
+    expect(tester.getBottomLeft(find.text('选课')).dy, lessThan(820 - 34));
+  });
+
   testWidgets('窄屏大字可从正文标题开始滚动，导航栏不截断批次名', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
@@ -557,6 +597,8 @@ void main() {
     testWidgets('渲染 Android 尺寸选课预览', (tester) async {
       tester.view.physicalSize = const Size(390, 820);
       tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 38, bottom: 24);
+      addTearDown(tester.view.resetPadding);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.runAsync(() async {
@@ -581,6 +623,7 @@ void main() {
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF495988),
               ),
+              appBarTheme: pageBarTheme(ThemeData().colorScheme),
               fontFamily: 'HarmonyOS Sans SC',
             ),
             home: Scaffold(

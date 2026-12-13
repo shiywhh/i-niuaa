@@ -51,6 +51,12 @@ class HomeNavigation extends StatelessWidget {
     final mode = Appearance.of(context).value;
     if (!mode.glass) {
       return NavigationBar(
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: 0.92),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         selectedIndex: index,
         onDestinationSelected: onSelected,
         destinations: _destinations,

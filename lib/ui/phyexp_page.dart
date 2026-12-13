@@ -21,6 +21,7 @@ import '../core/models.dart';
 import '../core/timetable_ics.dart' show unitToPeriod;
 import '../core/period_times.dart';
 import '../core/phyexp_client.dart';
+import 'edge_to_edge.dart';
 
 /// EAMS 课表快照（本地缓存）：用于判断物理实验场次与课表冲突
 class _EamsTimetable {
@@ -1032,13 +1033,13 @@ class _PhyExpLessonsPageState extends State<PhyExpLessonsPage> {
   @override
   Widget build(BuildContext context) {
     final exp = widget.experiment;
-    return Scaffold(
+    return EdgeToEdgeScaffold(
       appBar: AppBar(title: Text('实验:${exp.name}')),
-      body: _loading
+      bodyBuilder: (context) => _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? ListView(
-              padding: const EdgeInsets.all(24),
+              padding: pagePadding(context, const EdgeInsets.all(24)),
               children: [
                 Text(_error!, textAlign: TextAlign.center),
                 const SizedBox(height: 12),
@@ -1051,9 +1052,13 @@ class _PhyExpLessonsPageState extends State<PhyExpLessonsPage> {
               ],
             )
           : RefreshIndicator(
+              edgeOffset: MediaQuery.paddingOf(context).top,
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                padding: pagePadding(
+                  context,
+                  const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                ),
                 children: [
                   CheckboxListTile(
                     title: const Text(

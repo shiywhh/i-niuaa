@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/current_semester.dart';
 import '../core/models.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 
 class ExamsPage extends StatefulWidget {
   const ExamsPage({super.key});
@@ -192,7 +193,7 @@ class _ExamsPageState extends State<ExamsPage> {
   }
 }
 
-Widget _retry(String msg, Future<void> Function() load) => Center(
+Widget _retry(String msg, Future<void> Function() load) => PageCenter(
   child: Column(
     mainAxisSize: MainAxisSize.min,
     children: [

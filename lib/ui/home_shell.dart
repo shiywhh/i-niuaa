@@ -15,7 +15,7 @@ import '../core/session.dart';
 import '../core/timetable_ics.dart';
 import '../core/timetable_settings.dart';
 import 'about_page.dart';
-import 'appearance.dart';
+import 'edge_to_edge.dart';
 import 'glass_controls.dart';
 import 'campus_card_page.dart';
 import 'election_page.dart';
@@ -63,9 +63,9 @@ class _HomeShellState extends State<HomeShell> {
   // 课表页顶部两行的收起状态：AppBar 按钮写入，课表页监听
   late final _ttCollapsed = TimetableHeaderState(Session.I.prefs);
   late final _pages = [
-    TimetablePage(collapsed: _ttCollapsed),
+    SafeArea(bottom: false, child: TimetablePage(collapsed: _ttCollapsed)),
     const GradesPage(),
-    const ExamsPage(),
+    const SafeArea(bottom: false, child: ExamsPage()),
     const CampusCardPage(),
     const AboutPage(),
   ];
@@ -193,9 +193,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // 玻璃导航覆盖所有标签页。滚动视图用 Scaffold 注入的底部间距留出末项空间。
-      extendBody: Appearance.of(context).value.glass,
+    return EdgeToEdgeScaffold(
       appBar: AppBar(
         title: const Text('i泥航'),
         actions: [
@@ -237,11 +235,11 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(
+      bodyBuilder: (_) => IndexedStack(
         index: _tab,
         children: [
           _pages.first,
-          ElectionsPage(active: _tab == 1),
+          SafeArea(bottom: false, child: ElectionsPage(active: _tab == 1)),
           ..._pages.skip(1),
         ],
       ),

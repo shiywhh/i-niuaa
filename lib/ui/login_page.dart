@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../core/cas_client.dart';
 import '../core/session.dart';
+import 'edge_to_edge.dart';
 
 class LoginPage extends StatefulWidget {
   final String? initialError;
@@ -73,8 +74,8 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
+      body: PageCenter(
+        child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
