@@ -59,31 +59,31 @@ class _PageNotice extends StatelessWidget {
 }
 
 class _ElectionTag extends StatelessWidget {
-  const _ElectionTag(this.label, {this.emphasized = false});
+  const _ElectionTag(this.label, {this.emphasized = false, this.error = false});
 
   final String label;
   final bool emphasized;
+  final bool error;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final (background, foreground) = switch ((error, emphasized)) {
+      (true, _) => (scheme.errorContainer, scheme.error),
+      (_, true) => (scheme.primaryContainer, scheme.onPrimaryContainer),
+      _ => (scheme.surfaceContainerHigh, scheme.onSurfaceVariant),
+    };
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: emphasized
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHigh,
+        color: background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Text(
           label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: emphasized
-                ? scheme.onPrimaryContainer
-                : scheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.labelMedium?.copyWith(color: foreground),
         ),
       ),
     );
@@ -91,20 +91,26 @@ class _ElectionTag extends StatelessWidget {
 }
 
 class _FactLine extends StatelessWidget {
-  const _FactLine(this.icon, this.label, this.value);
+  const _FactLine(this.icon, this.label, this.value, {this.warning});
 
   final IconData icon;
   final String label;
   final String value;
+  final String? warning;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
+    final warning = this.warning;
+    final color = warning == null
+        ? theme.colorScheme.onSurfaceVariant
+        : theme.colorScheme.error;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: warning == null
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -116,7 +122,24 @@ class _FactLine extends StatelessWidget {
             style: theme.textTheme.labelMedium?.copyWith(color: color),
           ),
           const SizedBox(width: 9),
-          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
+          Expanded(
+            child: warning == null
+                ? Text(value, style: theme.textTheme.bodySmall)
+                : Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        value,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: color,
+                        ),
+                      ),
+                      _ElectionTag(warning, error: true),
+                    ],
+                  ),
+          ),
         ],
       ),
     );
@@ -684,6 +707,9 @@ class _LessonFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final capacity = _capacity(lesson);
+    final count = lesson.count;
+    final limit = lesson.capacity;
+    final overLimit = count != null && limit != null && count > limit;
     final lines = lesson.schedule
         .split(RegExp(r'<br\s*/?>|[\r\n;；]+', caseSensitive: false))
         .map((line) => line.trim())
@@ -699,6 +725,13 @@ class _LessonFacts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (capacity != null)
+          _FactLine(
+            Icons.people_outline,
+            '人数',
+            capacity,
+            warning: overLimit ? '超限' : null,
+          ),
         if (lesson.teachers.isNotEmpty)
           _FactLine(Icons.person_outline, '教师', lesson.teachers),
         if (lesson.campus.isNotEmpty)
@@ -728,7 +761,6 @@ class _LessonFacts extends StatelessWidget {
           _FactLine(Icons.rule_outlined, '成绩评定', lesson.grading),
         if (lesson.passFail case final available?)
           _FactLine(Icons.checklist_outlined, '可申请合格制', available ? '是' : '否'),
-        if (capacity != null) _FactLine(Icons.people_outline, '人数', capacity),
         if (lesson.remark.isNotEmpty)
           _FactLine(Icons.info_outline, '选课备注', lesson.remark),
         if (lesson.scheduleRemark.isNotEmpty)

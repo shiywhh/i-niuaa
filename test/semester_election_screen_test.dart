@@ -19,6 +19,16 @@ const _old = ElectionLesson(
   wish: 5,
   pending: true,
 );
+const _overLimit = ElectionLesson(
+  id: 103,
+  courseId: 13,
+  courseName: '材料力学III',
+  code: '01302250.014',
+  teachers: '王老师',
+  count: 89,
+  capacity: 70,
+  wish: 0,
+);
 const _new = ElectionLesson(
   id: 102,
   courseId: 12,
@@ -175,6 +185,7 @@ void main() {
     expect(find.text('1~16周 星期一 1~2节'), findsOneWidget);
     expect(find.text('将军路 D1308'), findsOneWidget);
     expect(find.text('已选 — / 32 人'), findsOneWidget);
+    expect(find.text('超限'), findsNothing);
     expect(find.text('1000001、1000002、1000003'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey('lesson-sheet-scroll'))).height,
@@ -186,6 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     await _selected(tester);
     expect(find.text('已选 12 / 30 人'), findsOneWidget);
+    expect(find.text('超限'), findsNothing);
     expect(find.text('意愿值 5'), findsOneWidget);
     for (final label in ['退课', '修改意愿值']) {
       expect(
@@ -196,6 +208,47 @@ void main() {
       );
     }
     expect(api.changes, isEmpty);
+  });
+
+  testWidgets('人数在教师前，超员时人数标红并紧跟超限标签', (tester) async {
+    final api = _FakeGateway();
+    api._enrolled[0] = _overLimit;
+    await _open(tester, api);
+    await _selected(tester);
+
+    final count = find.text('已选 89 / 70 人');
+    final tag = find.text('超限');
+    final error = Theme.of(tester.element(count)).colorScheme.error;
+    expect(find.text('意愿值 0'), findsOneWidget);
+    expect(
+      tester.getTopLeft(count).dy,
+      lessThan(tester.getTopLeft(find.text('教师')).dy),
+    );
+    expect(
+      tester.getTopLeft(tag).dx,
+      greaterThan(tester.getTopRight(count).dx),
+    );
+    expect(tester.getCenter(tag).dy, closeTo(tester.getCenter(count).dy, 1));
+    expect(tester.widget<Text>(count).style?.color, error);
+    expect(tester.widget<Text>(tag).style?.color, error);
+  });
+
+  testWidgets('刚好满员不标红也不显示超限', (tester) async {
+    final api = _FakeGateway();
+    api._enrolled[0] = const ElectionLesson(
+      id: 104,
+      courseId: 14,
+      courseName: '线性代数',
+      count: 70,
+      capacity: 70,
+    );
+    await _open(tester, api);
+    await _selected(tester);
+
+    final count = find.text('已选 70 / 70 人');
+    final error = Theme.of(tester.element(count)).colorScheme.error;
+    expect(tester.widget<Text>(count).style?.color, isNot(error));
+    expect(find.text('超限'), findsNothing);
   });
 
   testWidgets('预选必须确认和填写意愿值，提交后刷新结果', (tester) async {
@@ -447,6 +500,7 @@ void main() {
       });
       final key = GlobalKey();
       final api = _FakeGateway(preview: true, many: true);
+      api._enrolled[0] = _overLimit;
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
@@ -501,6 +555,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await save('catalog-pinned');
+      await _selected(tester);
+      await save('enrolled-over-limit');
     });
   }
 }
