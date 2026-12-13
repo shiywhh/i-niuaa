@@ -108,7 +108,9 @@ class _ExamsPageState extends State<ExamsPage> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.fromLTRB(
+        10, 10, 10, 10 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: rows.length,
       itemBuilder: (_, i) {
         final r = rows[i];

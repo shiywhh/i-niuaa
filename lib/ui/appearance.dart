@@ -17,8 +17,8 @@ enum AppearanceMode {
       this == liquidGlass && ui.ImageFilter.isShaderFilterSupported;
 
   String get description => switch (this) {
-    classic => '默认外观，保留原有布局和配色',
-    lightGlass => '半透明面板和悬浮导航，减少渲染开销',
+    classic => '默认样式，保留原有底部导航栏',
+    lightGlass => '半透明悬浮导航栏，减少渲染开销',
     liquidGlass => refracts ? '悬浮导航加入实时折射和动态高光' : '当前渲染器不支持实时折射，将使用轻量玻璃',
   };
 }
@@ -66,14 +66,14 @@ class AppearanceTile extends StatelessWidget {
     final current = controller.value;
     return ListTile(
       leading: const Icon(Icons.palette_outlined),
-      title: const Text('外观模式'),
+      title: const Text('导航栏样式'),
       subtitle: Text(current.label),
       trailing: const Icon(Icons.chevron_right, color: Colors.black26),
       onTap: () async {
         final selected = await showDialog<AppearanceMode>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            title: const Text('外观模式'),
+            title: const Text('导航栏样式'),
             children: [
               for (final mode in AppearanceMode.values)
                 ListTile(

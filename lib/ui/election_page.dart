@@ -133,7 +133,9 @@ class _ElectCatalogScreenState extends State<ElectCatalogScreen> {
           child: filtered.isEmpty
               ? const Center(child: Text('没有匹配的课程'))
               : ListView.builder(
-                  padding: const EdgeInsets.all(10),
+                  padding: EdgeInsets.fromLTRB(
+                    10, 10, 10, 10 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   itemCount: filtered.length,
                   itemBuilder: (_, i) => _card(filtered[i]),
                 ),
@@ -321,7 +323,9 @@ class _ElectBinScreenState extends State<ElectBinScreen> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.fromLTRB(
+        10, 10, 10, 10 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: records.length,
       itemBuilder: (_, i) {
         final c = records[i];

@@ -398,13 +398,12 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
-    final glass = Appearance.of(context).value.glass;
     return ListView(
       padding: EdgeInsets.fromLTRB(
         16,
         20,
         16,
-        24 + (glass ? MediaQuery.paddingOf(context).bottom : 0),
+        24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         // 头部：校徽 + 应用名 + 版本

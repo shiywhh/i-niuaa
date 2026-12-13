@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 
 import '../core/cas_client.dart';
 import '../core/session.dart';
-import 'appearance.dart';
-import 'glass_controls.dart';
 
 class LoginPage extends StatefulWidget {
   final String? initialError;
@@ -74,74 +72,61 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final glass = Appearance.of(context).value.glass;
-    final form = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Image.asset('assets/images/school_badge.png',
-              width: 96, height: 96),
-        ),
-        const SizedBox(height: 12),
-        const Text('i泥航',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center),
-        const SizedBox(height: 32),
-        TextField(
-          controller: _user,
-          decoration: const InputDecoration(
-              labelText: '学号', prefixIcon: Icon(Icons.person)),
-          textInputAction: TextInputAction.next,
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _pass,
-          obscureText: true,
-          decoration: const InputDecoration(
-              labelText: '密码', prefixIcon: Icon(Icons.lock)),
-          onSubmitted: (_) => _submit(),
-        ),
-        CheckboxListTile(
-          value: _remember,
-          onChanged: (v) => setState(() => _remember = v ?? true),
-          title: const Text('记住密码'),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child:
-                Text(_error!, style: const TextStyle(color: Colors.red)),
-          ),
-        FilledButton(
-          onPressed: _busy ? null : () => _submit(),
-          child: _busy
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('登录'),
-        ),
-      ],
-    );
     return Scaffold(
-      body: DecoratedBox(
-        decoration: glass ? glassSky : const BoxDecoration(),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(glass ? 16 : 32),
-            child: glass
-                ? ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: GlassPanel(
-                      padding: const EdgeInsets.all(24),
-                      child: form,
-                    ),
-                  )
-                : form,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset('assets/images/school_badge.png',
+                    width: 96, height: 96),
+              ),
+              const SizedBox(height: 12),
+              const Text('i泥航',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 32),
+              TextField(
+                controller: _user,
+                decoration: const InputDecoration(
+                    labelText: '学号', prefixIcon: Icon(Icons.person)),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _pass,
+                obscureText: true,
+                decoration: const InputDecoration(
+                    labelText: '密码', prefixIcon: Icon(Icons.lock)),
+                onSubmitted: (_) => _submit(),
+              ),
+              CheckboxListTile(
+                value: _remember,
+                onChanged: (v) => setState(() => _remember = v ?? true),
+                title: const Text('记住密码'),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child:
+                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                ),
+              FilledButton(
+                onPressed: _busy ? null : () => _submit(),
+                child: _busy
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('登录'),
+              ),
+            ],
           ),
         ),
       ),

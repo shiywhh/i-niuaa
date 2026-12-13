@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:nuaa_eams/ui/appearance.dart';
 import 'package:nuaa_eams/ui/glass_controls.dart';
-import 'package:nuaa_eams/ui/login_page.dart';
+import 'package:nuaa_eams/core/session.dart';
+import 'package:nuaa_eams/ui/home_shell.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -51,7 +54,7 @@ void main() {
       AppearanceMode.liquidGlass,
       AppearanceMode.classic,
     ]) {
-      await tester.tap(find.text('外观模式'));
+      await tester.tap(find.text('导航栏样式'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(mode.label));
       await tester.pumpAndSettle();
@@ -80,24 +83,16 @@ void main() {
     }
   });
 
-  testWidgets('窄屏与桌面六个入口均可切换，周次保留菜单选择', (tester) async {
+  testWidgets('窄屏与桌面六个导航入口均可切换', (tester) async {
     await controller.select(AppearanceMode.lightGlass);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     var index = 0;
-    var week = 20;
     for (final width in [320.0, 390.0, 1024.0]) {
       await tester.binding.setSurfaceSize(Size(width, 740));
       await tester.pumpWidget(
         host(
           StatefulBuilder(
             builder: (context, setState) => Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 80),
-                child: GlassWeekSelector(
-                  week: week,
-                  onChanged: (w) => setState(() => week = w),
-                ),
-              ),
               bottomNavigationBar: HomeNavigation(
                 index: index,
                 onSelected: (i) => setState(() => index = i),
@@ -114,24 +109,77 @@ void main() {
         expect(index, i);
       }
     }
-    await tester.tap(find.byTooltip('教学周'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('第19周'));
-    await tester.pumpAndSettle();
-    expect(week, 19);
-    // GlassSlider 跟随横向拖动，单击轨道不会改变周次。
-    final middle = tester.getCenter(find.byType(GlassSlider));
-    await tester.dragFrom(middle + const Offset(120, 0), const Offset(-120, 0));
-    await tester.pumpAndSettle();
-    expect(week, 10);
   });
 
-  testWidgets('登录表单只在玻璃模式下显示玻璃面板', (tester) async {
-    await tester.pumpWidget(host(const LoginPage()));
-    expect(find.byType(GlassPanel), findsNothing);
-    await controller.select(AppearanceMode.liquidGlass);
+  testWidgets('玻璃导航下六页均铺到底部，课表末节能滚出导航区域', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.resetPadding);
+    PackageInfo.setMockInitialValues(
+      appName: 'i泥航',
+      packageName: 'com.eleven.nuaa',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    await prefs.setBool('update_auto_check_v1', false);
+    await prefs.setString('tt_cur_sem', 'mock');
+    await prefs.setString(
+      'tt_cache_v3_mock',
+      jsonEncode({
+        'sem': '测试学期',
+        'curWeek': 1,
+        'spans': [
+          {'n': '末节', 'd': 1, 's': 12},
+        ],
+      }),
+    );
+    await Session.I.init();
+    await tester.pumpWidget(host(const HomeShell()));
     await tester.pumpAndSettle();
-    expect(find.byType(GlassPanel), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(2));
+
+    final stack = find.byType(IndexedStack).first;
+    final nav = find.byType(HomeNavigation);
+    final screenBottom = tester.getBottomLeft(find.byType(Scaffold).first).dy;
+    expect(tester.getBottomLeft(stack).dy, tester.getTopLeft(nav).dy);
+    await controller.select(AppearanceMode.lightGlass);
+    await tester.pumpAndSettle();
+    const labels = ['课表', '选课', '成绩', '考试', '校园卡', '关于'];
+    for (final i in [1, 2, 3, 4, 5, 0]) {
+      final label = labels[i];
+      final tab = find.descendant(of: nav, matching: find.text(label)).first;
+      await tester.tapAt(tester.getCenter(tab));
+      await tester.pumpAndSettle();
+      expect(tester.widget<IndexedStack>(stack).index, i);
+      expect(tester.getBottomLeft(stack).dy, screenBottom, reason: label);
+      expect(
+        MediaQuery.paddingOf(tester.element(stack)).bottom,
+        tester.getSize(nav).height,
+        reason: label,
+      );
+    }
+
+    final grid = find.byWidgetPredicate(
+      (w) => w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+    );
+    expect(tester.getBottomLeft(grid).dy, screenBottom);
+    final last = find.text('第11节');
+    final scroll = Scrollable.of(tester.element(last), axis: Axis.vertical);
+    final barCenterY = tester.getCenter(find.byType(GlassTabBar)).dy;
+    scroll.position.jumpTo(tester.getCenter(last).dy - barCenterY);
+    await tester.pump();
+    expect(tester.getCenter(last).dy, closeTo(barCenterY, 1));
+    await tester.drag(grid, const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.text('第11节')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(nav).dy),
+    );
+    expect(find.byKey(const ValueKey('week')), findsOneWidget);
+
+    await controller.select(AppearanceMode.classic);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(stack).dy, tester.getTopLeft(nav).dy);
+    expect(MediaQuery.paddingOf(tester.element(stack)).bottom, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

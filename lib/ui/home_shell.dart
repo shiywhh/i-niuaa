@@ -193,70 +193,61 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final glass = Appearance.of(context).value.glass;
-    return DecoratedBox(
-      decoration: glass ? glassSky : const BoxDecoration(),
-      child: Scaffold(
-        backgroundColor: glass ? Colors.transparent : null,
-        // 只让有底部留白的列表滚到导航后方，避免遮挡课表和付款码。
-        extendBody: glass && (_tab == 2 || _tab == 5),
-        appBar: AppBar(
-          backgroundColor: glass ? const Color(0x85FFFFFF) : null,
-          shape: glass
-              ? const Border(bottom: BorderSide(color: Colors.white70))
-              : null,
-          title: const Text('i泥航'),
-          actions: [
-            // 展开/收起课表页顶部两行：只在课表 tab 出现，位于退出登录左侧
-            // 课表设置：只在课表 tab 出现，位于收起按钮左侧
-            if (_tab == 0)
-              IconButton(
-                tooltip: '课表设置',
-                icon: const Icon(Icons.tune_outlined),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CourseSettingsPage()),
-                ),
-              ),
-            // 课表导出/分享：只在课表 tab 出现，位于节次时间与收起之间
-            if (_tab == 0)
-              PopupMenuButton<String>(
-                tooltip: '导出/分享课表',
-                icon: const Icon(Icons.ios_share),
-                onSelected: (v) => v == 'ics' ? _exportIcs() : _shareIcs(),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'ics', child: Text('导出为日历文件')),
-                  PopupMenuItem(value: 'share', child: Text('分享')),
-                ],
-              ),
-            if (_tab == 0)
-              ValueListenableBuilder<bool>(
-                valueListenable: _ttCollapsed,
-                builder: (ctx, collapsed, child) => IconButton(
-                  tooltip: collapsed ? '展开筛选栏' : '收起筛选栏',
-                  icon: Icon(collapsed ? Icons.expand_more : Icons.expand_less),
-                  onPressed: _toggleTimetableFilters,
-                ),
-              ),
+    return Scaffold(
+      // 玻璃导航覆盖所有标签页。滚动视图用 Scaffold 注入的底部间距留出末项空间。
+      extendBody: Appearance.of(context).value.glass,
+      appBar: AppBar(
+        title: const Text('i泥航'),
+        actions: [
+          // 展开/收起课表页顶部两行：只在课表 tab 出现，位于退出登录左侧
+          // 课表设置：只在课表 tab 出现，位于收起按钮左侧
+          if (_tab == 0)
             IconButton(
-              tooltip: '退出登录',
-              icon: const Icon(Icons.logout),
-              onPressed: _logout,
+              tooltip: '课表设置',
+              icon: const Icon(Icons.tune_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CourseSettingsPage()),
+              ),
             ),
-          ],
-        ),
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            _pages.first,
-            ElectionsPage(active: _tab == 1),
-            ..._pages.skip(1),
-          ],
-        ),
-        bottomNavigationBar: HomeNavigation(
-          index: _tab,
-          onSelected: (i) => setState(() => _tab = i),
-        ),
+          // 课表导出/分享：只在课表 tab 出现，位于节次时间与收起之间
+          if (_tab == 0)
+            PopupMenuButton<String>(
+              tooltip: '导出/分享课表',
+              icon: const Icon(Icons.ios_share),
+              onSelected: (v) => v == 'ics' ? _exportIcs() : _shareIcs(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'ics', child: Text('导出为日历文件')),
+                PopupMenuItem(value: 'share', child: Text('分享')),
+              ],
+            ),
+          if (_tab == 0)
+            ValueListenableBuilder<bool>(
+              valueListenable: _ttCollapsed,
+              builder: (ctx, collapsed, child) => IconButton(
+                tooltip: collapsed ? '展开筛选栏' : '收起筛选栏',
+                icon: Icon(collapsed ? Icons.expand_more : Icons.expand_less),
+                onPressed: _toggleTimetableFilters,
+              ),
+            ),
+          IconButton(
+            tooltip: '退出登录',
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _pages.first,
+          ElectionsPage(active: _tab == 1),
+          ..._pages.skip(1),
+        ],
+      ),
+      bottomNavigationBar: HomeNavigation(
+        index: _tab,
+        onSelected: (i) => setState(() => _tab = i),
       ),
     );
   }

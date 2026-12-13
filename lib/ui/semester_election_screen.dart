@@ -149,7 +149,9 @@ class _SemesterElectionScreenState extends State<SemesterElectionScreen>
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: EdgeInsets.fromLTRB(
+              16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               Row(
                 children: [

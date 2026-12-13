@@ -40,11 +40,10 @@ login via the `authserver.nuaa.edu.cn` CAS single sign-on.
 
 ## Appearance
 
-Classic is the default. In **About → Appearance** (关于 → 外观模式), choose light
-glass or full liquid glass. The choice is saved locally. Full glass falls back
-to light glass on renderers without real-time refraction. In either glass mode,
-drag the week slider or tap the week label to choose a week. Payment codes keep
-their white background.
+The bottom navigation bar defaults to Classic. In **About → Navigation bar style**
+(关于 → 导航栏样式), choose light glass or full liquid glass. The choice is saved
+locally and affects only the bottom bar. Full glass falls back to light glass
+on renderers without real-time refraction.
 
 ## Build & Run
 

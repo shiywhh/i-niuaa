@@ -186,7 +186,9 @@ class _PhyExpLoginFormState extends State<_PhyExpLoginForm> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding: EdgeInsets.fromLTRB(
+        24, 48, 24, 24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         const Icon(Icons.science_outlined, size: 56, color: Colors.black45),
         const SizedBox(height: 24),
@@ -626,7 +628,9 @@ class _PhyExpHomeState extends State<_PhyExpHome>
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        padding: EdgeInsets.fromLTRB(
+          12, 8, 12, 24 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
@@ -688,7 +692,9 @@ class _PhyExpHomeState extends State<_PhyExpHome>
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        padding: EdgeInsets.fromLTRB(
+          12, 8, 12, 24 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
