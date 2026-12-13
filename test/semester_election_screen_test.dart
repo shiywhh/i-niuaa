@@ -40,12 +40,20 @@ const _new = ElectionLesson(
   classGroups: ['1000001', '1000002', '1000003'],
 );
 
+class _TimedBatches extends ElectionBatches {
+  _TimedBatches(ElectionTurn turn, this.now) : super([turn], now);
+
+  @override
+  DateTime now;
+}
+
 class _FakeGateway implements SemesterElectionGateway {
   _FakeGateway({this.preview = false, this.usesWish = true, this.many = false});
 
   final bool preview;
   final bool usesWish;
   final bool many;
+  ElectionBatches? batchData;
   int batchReads = 0;
   ElectionFailure? changeError;
   final changes = <(ElectionAction, int, int?)>[];
@@ -76,7 +84,7 @@ class _FakeGateway implements SemesterElectionGateway {
   @override
   Future<ElectionBatches> batches() async {
     batchReads++;
-    return ElectionBatches([turn], now);
+    return batchData ?? ElectionBatches([turn], now);
   }
 
   @override
@@ -177,6 +185,68 @@ Future<void> _selected(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('公告在按钮下方，倒计时随时段切换且不轮询接口', (tester) async {
+    final api = _FakeGateway();
+    final start = api.now.add(const Duration(minutes: 1));
+    final end = start.add(const Duration(days: 1, hours: 17, minutes: 57));
+    final data = _TimedBatches(
+      ElectionTurn(
+        studentId: 10,
+        id: 20,
+        name: '意愿值选课',
+        bulletin: '初选采用意愿值选课。\n请预留好意愿值。',
+        preview: ElectionWindow(api.now, end),
+        selection: ElectionWindow(start, end),
+        drop: ElectionWindow(start, end.add(const Duration(minutes: 1))),
+      ),
+      api.now,
+    );
+    api.batchData = data;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SemesterElectionScreen(gateway: api)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('距选课开始'), findsOneWidget);
+    expect(find.text('初选采用意愿值选课。'), findsOneWidget);
+    expect(find.text('请预留好意愿值。'), findsOneWidget);
+    final card = find.ancestor(
+      of: find.text('进入预览'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('选课公告')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('选课公告')).dy,
+      greaterThan(tester.getBottomLeft(find.text('进入预览')).dy),
+    );
+
+    Future<void> advance(DateTime time) async {
+      data.now = time;
+      await tester.pump(const Duration(seconds: 61));
+    }
+
+    await advance(start);
+    expect(find.text('距选课结束'), findsOneWidget);
+    expect(find.text('开始选课'), findsOneWidget);
+    for (final number in ['01', '17', '57']) {
+      expect(find.text(number), findsOneWidget);
+    }
+    await advance(start.add(const Duration(minutes: 1)));
+    expect(find.text('56'), findsOneWidget);
+    await advance(end);
+    expect(find.text('距退课结束'), findsOneWidget);
+    expect(find.text('进入退课'), findsOneWidget);
+    await advance(data.turns.single.drop.end!);
+    expect(find.text('已结束'), findsOneWidget);
+    expect(find.text('进入退课'), findsNothing);
+    expect(find.text('距退课结束'), findsNothing);
+    expect(api.batchReads, 1);
+  });
+
   testWidgets('预览可看教学班和已选课程，不开放写操作', (tester) async {
     final api = _FakeGateway(preview: true);
     await _open(tester, api);
@@ -367,6 +437,7 @@ void main() {
     expect(api.batchReads, 0);
     await show(true);
     expect(find.text('选课批次'), findsOneWidget);
+    expect(find.text('选课公告'), findsNothing);
     expect(api.batchReads, 1);
     await show(false);
     await show(true);

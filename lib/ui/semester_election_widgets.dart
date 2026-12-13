@@ -146,6 +146,117 @@ class _FactLine extends StatelessWidget {
   }
 }
 
+class _TurnCountdown extends StatelessWidget {
+  const _TurnCountdown({required this.turn, required this.now});
+
+  final ElectionTurn turn;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, target) = switch (turn) {
+      _ when turn.selection.contains(now) => ('距选课结束', turn.selection.end!),
+      _ when turn.drop.contains(now) => ('距退课结束', turn.drop.end!),
+      _ when turn.selection.start?.isAfter(now) == true => (
+        '距选课开始',
+        turn.selection.start!,
+      ),
+      _ => ('距预览结束', turn.preview.end!),
+    };
+    final remaining = target.difference(now);
+    final minutes = (remaining.inMicroseconds / Duration.microsecondsPerMinute)
+        .ceil();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final caption = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    Widget group(int number, String unit) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          child: Text(
+            number.toString().padLeft(2, '0'),
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(unit, style: caption),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: caption),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 7,
+          runSpacing: 4,
+          children: [
+            group(minutes ~/ 1440, '天'),
+            group(minutes ~/ 60 % 24, '时'),
+            group(minutes % 60, '分'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TurnBulletin extends StatelessWidget {
+  const _TurnBulletin(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.campaign_outlined, color: colors.primary, size: 21),
+            const SizedBox(width: 7),
+            Text(
+              '选课公告',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        for (final paragraph in text.split('\n'))
+          if (paragraph.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                paragraph.trim(),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 13,
+                  height: 1.6,
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
 class _BatchSummary extends StatelessWidget {
   const _BatchSummary({
     required this.title,

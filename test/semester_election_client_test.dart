@@ -120,6 +120,7 @@ void main() {
           {
             'id': 41,
             'name': '第一轮',
+            'bulletin': ' 第一段\r\n第二段。\r\n',
             'allowEnter': true,
             'turnMode': {'enablePreSelect': true, 'enableVirtualWallet': true},
           },
@@ -133,6 +134,7 @@ void main() {
     expect(batches.serverNow, DateTime.utc(2026, 12, 10, 3));
     expect(batches.turns.single.studentId, 12);
     expect(batches.turns.single.id, 41);
+    expect(batches.turns.single.bulletin, '第一段\n第二段。');
     expect(batches.turns.single.usesWish, isTrue);
     expect(f.paths.take(4), [_gate, '/authserver/login', '/sso/login', _gate]);
     expect(f.posts, isEmpty);

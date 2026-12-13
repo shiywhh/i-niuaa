@@ -42,6 +42,7 @@ String _errorText(Object error) => switch (error) {
 class _SemesterElectionScreenState extends State<SemesterElectionScreen>
     with AutomaticKeepAliveClientMixin<SemesterElectionScreen> {
   ElectionBatches? _batches;
+  Timer? _tick;
   bool _loading = false;
   String? _error;
   _ElectionAccess get _access => _ElectionAccess(widget.gateway);
@@ -58,12 +59,46 @@ class _SemesterElectionScreenState extends State<SemesterElectionScreen>
   @override
   void didUpdateWidget(covariant SemesterElectionScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _scheduleTick();
     if (!oldWidget.active &&
         widget.active &&
         _batches == null &&
         _error == null) {
       _load();
     }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  // Wake at the next displayed minute or window boundary, without polling.
+  void _scheduleTick() {
+    _tick?.cancel();
+    final batches = _batches;
+    if (!widget.active || batches == null) return;
+    final now = batches.now;
+    Duration? next;
+    for (final turn in batches.turns) {
+      for (final window in [turn.preview, turn.selection, turn.drop]) {
+        for (final time in [window.start, window.end]) {
+          if (time == null || !time.isAfter(now)) continue;
+          final remaining = time.difference(now);
+          final delay = remaining - Duration(minutes: remaining.inMinutes);
+          final wait = delay == Duration.zero
+              ? const Duration(minutes: 1)
+              : delay;
+          if (next == null || wait < next) next = wait;
+        }
+      }
+    }
+    if (next == null) return;
+    _tick = Timer(next + const Duration(milliseconds: 1), () {
+      setState(() {});
+      _scheduleTick();
+    });
   }
 
   Future<void> _load() async {
@@ -76,6 +111,7 @@ class _SemesterElectionScreenState extends State<SemesterElectionScreen>
       final batches = await _access.read((api) => api.batches());
       if (!mounted) return;
       setState(() => _batches = batches);
+      _scheduleTick();
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = _errorText(error));
@@ -194,24 +230,30 @@ class _TurnCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              turn.name,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            _ElectionTag(
-              select
-                  ? '选课已开放'
-                  : drop
-                  ? '退课时段'
-                  : enter
-                  ? '仅可预览'
-                  : turn.preview.end?.isBefore(now) == true
-                  ? '已结束'
-                  : '未开放',
-              emphasized: select || drop,
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  turn.name.replaceAll(RegExp(r'\s+'), ' '),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                _ElectionTag(
+                  select
+                      ? '选课已开放'
+                      : drop
+                      ? '退课时段'
+                      : enter
+                      ? '仅可预览'
+                      : turn.preview.end?.isAfter(now) == false
+                      ? '已结束'
+                      : '未开放',
+                  emphasized: select || drop,
+                ),
+              ],
             ),
             const Divider(height: 23),
             _FactLine(Icons.visibility_outlined, '开放', _window(turn.preview)),
@@ -221,12 +263,29 @@ class _TurnCard extends StatelessWidget {
               _window(turn.selection),
             ),
             _FactLine(Icons.playlist_remove_outlined, '退课', _window(turn.drop)),
-            const SizedBox(height: 12),
-            if (enter)
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(onPressed: onOpen, child: Text(label)),
+            if (enter) ...[
+              const SizedBox(height: 14),
+              OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                overflowAlignment: OverflowBarAlignment.start,
+                spacing: 8,
+                overflowSpacing: 8,
+                children: [
+                  _TurnCountdown(turn: turn, now: now),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                    ),
+                    onPressed: onOpen,
+                    child: Text(label),
+                  ),
+                ],
               ),
+            ],
+            if (turn.bulletin.isNotEmpty) ...[
+              const Divider(height: 28),
+              _TurnBulletin(turn.bulletin),
+            ],
           ],
         ),
       ),

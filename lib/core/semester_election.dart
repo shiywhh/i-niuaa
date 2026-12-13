@@ -47,6 +47,7 @@ class ElectionTurn {
     required this.preview,
     required this.selection,
     required this.drop,
+    this.bulletin = '',
     this.allowEnter = true,
     this.preselection = false,
     this.usesWish = false,
@@ -59,6 +60,7 @@ class ElectionTurn {
       studentId: studentId,
       id: electionId(data['id']),
       name: electionText(data['name']),
+      bulletin: electionText(data['bulletin']).replaceAll('\r\n', '\n'),
       preview: ElectionWindow.fromJson(data['openDateTimeRange']),
       selection: ElectionWindow.fromJson(data['selectDateTimeRange']),
       drop: ElectionWindow.fromJson(data['dropDateTimeRange']),
@@ -72,6 +74,7 @@ class ElectionTurn {
   final int studentId;
   final int id;
   final String name;
+  final String bulletin;
   final ElectionWindow preview;
   final ElectionWindow selection;
   final ElectionWindow drop;
